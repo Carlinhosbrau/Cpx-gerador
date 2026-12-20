@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>CPX Key Generator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #0b0c10;
+      color: #e8e8e8;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(160deg, #15171e 0%, #0f1116 100%);
+      border: 1px solid #2a2d38;
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.45);
+    }
+    .logo {
+      text-align: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #7c8499;
+      font-weight: 600;
+    }
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+    .sub {
+      text-align: center;
+      font-size: 13px;
+      color: #8b93a7;
+      margin-bottom: 22px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(99, 102, 241, .15);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, .35);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .wrap-badge { text-align: center; }
+    .key-box {
+      background: #0a0b0f;
+      border: 1px dashed #3a3f4f;
+      border-radius: 12px;
+      padding: 16px 14px;
+      text-align: center;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      color: #c7d2fe;
+      word-break: break-all;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      transition: border-color .2s, background .2s;
+    }
+    .key-box.ready {
+      border-color: #6366f1;
+      background: rgba(99, 102, 241, .08);
+    }
+    .key-box.empty { color: #5c6478; font-family: system-ui, sans-serif; font-size: 14px; letter-spacing: 0; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    button {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .12s, opacity .12s, background .15s;
+    }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .btn-gen {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff;
+    }
+    .btn-gen:hover:not(:disabled) { background: linear-gradient(135deg, #818cf8, #6366f1); }
+    .btn-copy {
+      background: #1c1f2a;
+      color: #e2e8f0;
+      border: 1px solid #343a4a;
+    }
+    .btn-copy:hover:not(:disabled) { background: #252936; }
+    .btn-copy.copied {
+      background: rgba(34, 197, 94, .15);
+      border-color: #22c55e;
+      color: #86efac;
+    }
+    .hint {
+      text-align: center;
+      font-size: 12px;
+      color: #6b7280;
+      line-height: 1.45;
+    }
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #16a34a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s, transform .25s;
+      z-index: 50;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 11px;
+      color: #4b5563;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">Phantom · CPX</div>
+    <h1>Gerador de Key</h1>
+    <p class="sub">Key válida por <strong>12 horas</strong> após ativar no app</p>
+    <div class="wrap-badge"><span class="badge">Duração: 12 horas</span></div>
+
+    <div id="keyBox" class="key-box empty">Clique em Gerar Key</div>
+
+    <div class="actions">
+      <button type="button" class="btn-gen" id="btnGen">Gerar Key</button>
+      <button type="button" class="btn-copy" id="btnCopy" disabled>Copiar</button>
+    </div>
+
+    <p class="hint" id="hint">
+      Gere a key, copie e cole no Phantom.<br />
+      Depois de copiar você será redirecionado.
+    </p>
+    <p class="footer">Uso pessoal · não compartilhe a key</p>
+  </div>
+
+  <div class="toast" id="toast">Key copiada!</div>
+
+  <script>
+    // ============================================================
+    // COLE AQUI O LINK DO ENCURTADOR (depois que você criar)
+    // Exemplo: "https://seu-encurtador.com/abc123"
+    // Deixe vazio "" se ainda não tiver o link.
+    // ============================================================
+    const SHORTENER_URL = "";
+
+    // Prefixo que o APK reconhece como key de 12h
+    const PREFIX = "CPX-12H-";
+
+    const keyBox = document.getElementById("keyBox");
+    const btnGen = document.getElementById("btnGen");
+    const btnCopy = document.getElementById("btnCopy");
+    const toast = document.getElementById("toast");
+    const hint = document.getElementById("hint");
+
+    let currentKey = "";
+
+    function randomPart(len) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      const arr = new Uint8Array(len);
+      crypto.getRandomValues(arr);
+      for (let i = 0; i < len; i++) out += chars[arr[i] % chars.length];
+      return out;
+    }
+
+    function generateKey() {
+      // Formato: CPX-12H-XXXX-XXXX
+      currentKey = PREFIX + randomPart(4) + "-" + randomPart(4);
+      keyBox.textContent = currentKey;
+      keyBox.classList.remove("empty");
+      keyBox.classList.add("ready");
+      btnCopy.disabled = false;
+      btnCopy.classList.remove("copied");
+      btnCopy.textContent = "Copiar";
+      hint.innerHTML = "Key gerada. Copie e cole no Phantom.<br />Após copiar você volta ao início.";
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function resetAndRedirect() {
+      currentKey = "";
+      keyBox.textContent = "Clique em Gerar Key";
+      keyBox.classList.add("empty");
+      keyBox.classList.remove("ready");
+      btnCopy.disabled = true;
+      btnCopy.classList.remove("copied");
+      btnCopy.textContent = "Copiar";
+      hint.innerHTML = "Para pegar outra key, passe novamente pelo link.";
+
+      // Volta para o encurtador (ou recarrega a página se ainda não configurou)
+      setTimeout(() => {
+        if (SHORTENER_URL && SHORTENER_URL.trim().length > 5) {
+          window.location.replace(SHORTENER_URL);
+        } else {
+          // Sem encurtador ainda: só reseta a tela
+          window.location.reload();
+        }
+      }, 1200);
+    }
+
+    async function copyKey() {
+      if (!currentKey) return;
+      try {
+        await navigator.clipboard.writeText(currentKey);
+      } catch (e) {
+        // Fallback
+        const ta = document.createElement("textarea");
+        ta.value = currentKey;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      btnCopy.classList.add("copied");
+      btnCopy.textContent = "Copiado!";
+      showToast("Key copiada! Redirecionando...");
+      resetAndRedirect();
+    }
+
+    btnGen.addEventListener("click", generateKey);
+    btnCopy.addEventListener("click", copyKey);
+  </script>
+</body>
+</html>
